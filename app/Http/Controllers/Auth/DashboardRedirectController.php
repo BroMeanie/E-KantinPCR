@@ -20,6 +20,7 @@ class DashboardRedirectController
         }
 
         return match (Auth::user()->role) {
+            'admin' => redirect()->route('admin.dashboard'),
             'pembeli' => redirect()->route('kantin.pembeli'),
             'driver' => redirect()->route('kantin.driver'),
             default => abort(403),

@@ -6,17 +6,25 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\StanController;
 use App\Http\Controllers\Auth\DashboardRedirectController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SellerEntryController;
 use App\Http\Controllers\Auth\SellerSetupController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DriverController as AdminDriverController;
+use App\Http\Controllers\Admin\PenjualController as AdminPenjualController;
+use App\Http\Controllers\Admin\StanController as AdminStanController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:5,1')
-        ->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    Route::get('/daftar', [RegisterController::class, 'createPembeli'])->name('register');
+    Route::post('/daftar', [RegisterController::class, 'storePembeli'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/daftar/driver', [RegisterController::class, 'createDriver'])->name('register.driver');
+    Route::post('/daftar/driver', [RegisterController::class, 'storeDriver'])->middleware('throttle:10,1')->name('register.driver.store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -26,13 +34,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardRedirectController::class)
         ->name('dashboard');
 
+    // Admin: kelola stan, akun penjual, dan persetujuan driver
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::resource('stan', AdminStanController::class)->except('show');
+        Route::resource('penjual', AdminPenjualController::class)->except('show')->parameters(['penjual' => 'penjual']);
+        Route::get('/driver', [AdminDriverController::class, 'index'])->name('driver.index');
+        Route::post('/driver/{driver}/setujui', [AdminDriverController::class, 'setujui'])->name('driver.setujui');
+        Route::post('/driver/{driver}/tolak', [AdminDriverController::class, 'tolak'])->name('driver.tolak');
+    });
+
     // Pengaturan awal dan akses toko penjual
     Route::middleware('role:penjual')->group(function () {
         Route::get('/penjual/pengaturan-awal', [SellerSetupController::class, 'create'])
             ->name('seller.setup');
 
-        Route::post('/penjual/pengaturan-awal', [SellerSetupController::class, 'store'])
-            ->name('seller.setup.store');
 
         Route::get('/penjual/pilih-toko', [SellerEntryController::class, 'show'])
             ->name('seller.entry');
@@ -89,6 +105,6 @@ Route::middleware('auth')->group(function () {
     // CRUD produk dan stan untuk penjual
     Route::middleware(['role:penjual', 'seller.profile'])->group(function () {
         Route::resource('products', ProductController::class)->except('show');
-        Route::resource('stan', StanController::class)->except('show');
+        Route::resource('stan', StanController::class)->only(['index', 'edit', 'update']);
     });
 });

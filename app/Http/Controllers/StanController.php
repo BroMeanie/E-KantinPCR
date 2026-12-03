@@ -12,25 +12,14 @@ class StanController extends Controller
 {
     public function index(): View
     {
-        $data['dataStan'] = Stan::orderBy('nama_stan')->get();
+        $data['dataStan'] = collect([auth()->user()->stanToko()]);
 
         return view('admin.stan.index', $data);
     }
 
-    public function create(): View
-    {
-        return view('admin.stan.create');
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        Stan::create($this->validated($request));
-
-        return redirect()->route('stan.index')->with('success', 'Stan berhasil ditambahkan.');
-    }
-
     public function edit(Stan $stan): View
     {
+        $this->pastikanMilikSaya($stan);
         $data['stan'] = $stan;
 
         return view('admin.stan.edit', $data);
@@ -38,16 +27,15 @@ class StanController extends Controller
 
     public function update(Request $request, Stan $stan): RedirectResponse
     {
+        $this->pastikanMilikSaya($stan);
         $stan->update($this->validated($request, $stan));
 
         return redirect()->route('stan.index')->with('success', 'Data stan berhasil diubah.');
     }
 
-    public function destroy(Stan $stan): RedirectResponse
+    private function pastikanMilikSaya(Stan $stan): void
     {
-        $stan->delete();
-
-        return redirect()->route('stan.index')->with('success', 'Stan berhasil dihapus.');
+        abort_unless((int) $stan->id === (int) auth()->user()->stanToko()->id, 404);
     }
 
     /**

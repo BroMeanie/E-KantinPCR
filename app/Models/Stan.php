@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Stan extends Model
 {
@@ -18,6 +19,21 @@ class Stan extends Model
         'no_whatsapp',
         'is_aktif',
     ];
+
+    public function penjual(): HasMany
+    {
+        return $this->hasMany(User::class)->where('role', 'penjual');
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 
     protected function casts(): array
     {

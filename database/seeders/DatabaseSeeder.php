@@ -14,8 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(DemoAccountSeeder::class);
         $this->call(StanSeeder::class);
+        $this->call(DemoAccountSeeder::class);
         $this->call(ProductSeeder::class);
         $this->call(OrderSeeder::class);
     }

@@ -11,10 +11,7 @@
         <div class="d-flex justify-content-between w-100 flex-wrap">
             <div class="mb-3 mb-lg-0">
                 <h1 class="h4">Data Stan</h1>
-                <p class="mb-0">Daftar stan, penjual camilan, dan koperasi di kantin PCR.</p>
-            </div>
-            <div>
-                <a href="{{ route('stan.create') }}" class="btn btn-success text-white">Tambah Stan</a>
+                <p class="mb-0">Data stan milikmu di kantin PCR.</p>
             </div>
         </div>
     </div>
@@ -53,13 +50,6 @@
                                         </td>
                                         <td>
                                             <a href="{{ route('stan.edit', $item) }}" class="btn btn-info btn-sm">Ubah</a>
-                                            <form action="{{ route('stan.destroy', $item) }}" method="POST"
-                                                class="d-inline"
-                                                onsubmit="return confirm('Hapus stan {{ $item->nama_stan }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                            </form>
                                         </td>
                                     </tr>
                                 @empty

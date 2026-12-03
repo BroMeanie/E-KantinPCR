@@ -12,12 +12,15 @@
                             <img class="avatar rounded-circle" alt="Foto profil"
                                 src="{{ asset('assets-admin/img/team/profile-picture-3.jpg') }}">
                             <div class="media-body ms-2 text-dark align-items-center d-none d-lg-block">
-                                <span class="mb-0 font-small fw-bold text-gray-900">Admin</span>
+                                <span class="mb-0 font-small fw-bold text-gray-900">{{ auth()->user()->name }}</span>
                             </div>
                         </div>
                     </a>
                     <div class="dropdown-menu dashboard-dropdown dropdown-menu-end mt-2 py-1">
-                        <span class="dropdown-item-text small text-gray-500">Login belum tersedia (tahap berikutnya)</span>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="dropdown-item">Keluar</button>
+                        </form>
                     </div>
                 </li>
             </ul>

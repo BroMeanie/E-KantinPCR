@@ -30,6 +30,7 @@
                     <label class="login-remember"><input type="checkbox" name="remember" value="1"> Tetap masuk di perangkat ini</label>
                     <button class="btn kantin-btn-primary w-100" type="submit">Masuk dengan aman <span aria-hidden="true">→</span></button>
                 </form>
+                <p class="login-lead mt-3 mb-0">Belum punya akun? <a href="{{ route('register') }}">Daftar sebagai pembeli</a> atau <a href="{{ route('register.driver') }}">daftar sebagai driver</a>.</p>
                 <div class="login-demo"><strong>Dashboard aman sesuai peran</strong><span>Menu dan data akan mengikuti akses akunmu.</span><small>Akun demo lokal tersedia di README proyek.</small></div>
             </div>
             <footer>© {{ date('Y') }} E-Kantin PCR · Politeknik Caltex Riau</footer>

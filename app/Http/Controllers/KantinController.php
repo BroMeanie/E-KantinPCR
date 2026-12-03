@@ -43,11 +43,12 @@ class KantinController extends Controller
 
     public function penjual(): View
     {
-        $counts = Order::selectRaw('status, count(*) as jumlah')->groupBy('status')->pluck('jumlah', 'status');
+        $stanId = auth()->user()->stanToko()->id;
+        $counts = Order::where('stan_id', $stanId)->selectRaw('status, count(*) as jumlah')->groupBy('status')->pluck('jumlah', 'status');
 
         return view('kantin.penjual', [
-            'pesanan' => Order::with(['stan', 'items'])->latest()->take(12)->get()->map(fn (Order $order) => $this->presentOrder($order)),
-            'produk' => Product::with('stan')->orderByDesc('updated_at')->take(6)->get()->map(fn (Product $product) => [
+            'pesanan' => Order::with(['stan', 'items'])->where('stan_id', $stanId)->latest()->take(12)->get()->map(fn (Order $order) => $this->presentOrder($order)),
+            'produk' => Product::with('stan')->where('stan_id', $stanId)->orderByDesc('updated_at')->take(6)->get()->map(fn (Product $product) => [
                 'id' => $product->id,
                 'nama' => $product->nama_produk,
                 'kategori' => $product->kategori,
@@ -82,7 +83,8 @@ class KantinController extends Controller
 
     public function menu(Request $request): View
     {
-        $products = Product::with('stan')->where('is_aktif', true)->where('stok', '>', 0);
+        $products = Product::with('stan')->where('is_aktif', true)->where('stok', '>', 0)
+            ->whereHas('stan', fn ($q) => $q->where('is_aktif', true));
         $stanFilter = $request->integer('stan_id');
 
         if ($stanFilter) {
@@ -118,6 +120,7 @@ class KantinController extends Controller
         $ordersCreated = DB::transaction(function () use ($data, $quantities) {
             $products = Product::whereIn('id', $quantities->keys())
                 ->where('is_aktif', true)
+                ->whereHas('stan', fn ($q) => $q->where('is_aktif', true))
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -175,6 +178,7 @@ class KantinController extends Controller
 
     public function konfirmasiPesanan(Order $order): RedirectResponse
     {
+        abort_unless((int) $order->stan_id === (int) auth()->user()->stanToko()->id, 404);
         abort_unless($order->status === 'menunggu_konfirmasi', 409, 'Pesanan ini sudah diproses.');
         $order->update(['status' => 'disiapkan']);
 
@@ -209,7 +213,7 @@ class KantinController extends Controller
     public function lihatBuktiPengantaran(Order $order)
     {
         $user = auth()->user();
-        $allowed = $user->role === 'penjual'
+        $allowed = ($user->role === 'penjual' && (int) $order->stan_id === (int) $user->stanToko()->id)
             || ($user->role === 'pembeli' && (int) $order->pembeli_id === (int) $user->id)
             || ($user->role === 'driver' && (int) $order->driver_id === (int) $user->id);
 

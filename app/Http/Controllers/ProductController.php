@@ -16,10 +16,10 @@ class ProductController extends Controller
     public function index(): View
     {
         return view('products.index', [
-            'products' => Product::with('stan')->orderByDesc('updated_at')->paginate(10),
-            'totalProduk' => Product::count(),
-            'produkAktif' => Product::where('is_aktif', true)->count(),
-            'stokMenipis' => Product::where('is_aktif', true)->where('stok', '<=', 5)->count(),
+            'products' => $this->produkSaya()->with('stan')->orderByDesc('updated_at')->paginate(10),
+            'totalProduk' => $this->produkSaya()->count(),
+            'produkAktif' => $this->produkSaya()->where('is_aktif', true)->count(),
+            'stokMenipis' => $this->produkSaya()->where('is_aktif', true)->where('stok', '<=', 5)->count(),
         ]);
     }
 
@@ -46,6 +46,8 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
+        $this->pastikanMilikSaya($product);
+
         return view('products.edit', [
             'product' => $product,
         ]);
@@ -53,6 +55,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        $this->pastikanMilikSaya($product);
         $data = $this->validatedData($request);
         $data['stan_id'] = $this->stanToko()->id;
 
@@ -69,6 +72,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
+        $this->pastikanMilikSaya($product);
         $name = $product->nama_produk;
         $this->deleteImage($product->gambar);
         $product->delete();
@@ -93,12 +97,19 @@ class ProductController extends Controller
         return $data;
     }
 
-    private function stanToko()
+    private function stanToko(): Stan
     {
-        return Stan::firstOrCreate(
-            ['nama_stan' => auth()->user()->nama_toko],
-            ['jenis' => 'Makanan', 'is_aktif' => true, 'lokasi' => 'Kantin PCR'],
-        );
+        return auth()->user()->stanToko();
+    }
+
+    private function produkSaya()
+    {
+        return Product::where('stan_id', $this->stanToko()->id);
+    }
+
+    private function pastikanMilikSaya(Product $product): void
+    {
+        abort_unless((int) $product->stan_id === (int) $this->stanToko()->id, 404);
     }
 
     private function storeImage(UploadedFile $image): string

@@ -11,8 +11,8 @@ class OrderSeeder extends Seeder
 {
     public function run(): void
     {
-        $buyer = User::where('role', 'pembeli')->firstOrFail();
-        $driver = User::where('role', 'driver')->firstOrFail();
+        $buyer = User::where('email', 'pembeli@kantin.test')->firstOrFail();
+        $driver = User::where('email', 'driver@kantin.test')->firstOrFail();
         $examples = [
             ['nomor' => 'ORD-2484', 'tujuan' => 'Gedung Teknik · Lantai 2', 'status' => 'menunggu_konfirmasi', 'products' => ['Nasi ayam geprek' => 2]],
             ['nomor' => 'ORD-2483', 'tujuan' => 'Perpustakaan PCR', 'status' => 'disiapkan', 'products' => ['Mie goreng spesial' => 1]],
