@@ -3,19 +3,23 @@
 @section('title', 'Persetujuan Driver')
 
 @section('content')
-<div class="container-fluid kantin-dashboard">
-    <div class="kantin-page-heading"><div><span class="kantin-eyebrow">ADMIN KANTIN PCR</span><h1>Persetujuan driver</h1><p>Driver baru baru bisa login setelah disetujui di sini.</p></div></div>
-    <section class="kantin-card mb-4">
-        <div class="kantin-card-heading"><div><span class="kantin-eyebrow">MENUNGGU</span><h2>Menunggu persetujuan</h2></div><span class="kantin-pill pill-amber">{{ $menunggu->count() }}</span></div>
-        @include('manajemen.driver._tabel', ['daftar' => $menunggu, 'aksi' => 'menunggu', 'kosong' => 'Tidak ada pendaftaran yang menunggu.'])
-    </section>
-    <section class="kantin-card mb-4">
-        <div class="kantin-card-heading"><div><span class="kantin-eyebrow">AKTIF</span><h2>Driver aktif</h2></div><span class="kantin-pill pill-green">{{ $aktif->count() }}</span></div>
-        @include('manajemen.driver._tabel', ['daftar' => $aktif, 'aksi' => 'aktif', 'kosong' => 'Belum ada driver aktif.'])
-    </section>
-    <section class="kantin-card">
-        <div class="kantin-card-heading"><div><span class="kantin-eyebrow">DITOLAK</span><h2>Ditolak atau dinonaktifkan</h2></div><span class="kantin-pill pill-violet">{{ $ditolak->count() }}</span></div>
-        @include('manajemen.driver._tabel', ['daftar' => $ditolak, 'aksi' => 'ditolak', 'kosong' => 'Tidak ada.'])
-    </section>
-</div>
+    <div>
+        <span class="k-eyebrow">Admin Kantin PCR</span>
+        <h1 class="mt-1 text-3xl font-bold text-primary">Persetujuan driver</h1>
+        <p class="mt-1 text-gray-500">Driver baru baru bisa login setelah disetujui di sini.</p>
+    </div>
+
+    @foreach ([
+        ['eyebrow' => 'Menunggu', 'title' => 'Menunggu persetujuan', 'pill' => 'pill-amber', 'data' => $menunggu, 'aksi' => 'menunggu', 'kosong' => 'Tidak ada pendaftaran yang menunggu.'],
+        ['eyebrow' => 'Aktif', 'title' => 'Driver aktif', 'pill' => 'pill-green', 'data' => $aktif, 'aksi' => 'aktif', 'kosong' => 'Belum ada driver aktif.'],
+        ['eyebrow' => 'Ditolak', 'title' => 'Ditolak atau dinonaktifkan', 'pill' => 'pill-gray', 'data' => $ditolak, 'aksi' => 'ditolak', 'kosong' => 'Tidak ada.'],
+    ] as $bagian)
+        <section class="overflow-hidden rounded-2xl bg-white shadow">
+            <div class="k-card-heading p-6 pb-0">
+                <div><span class="k-eyebrow">{{ $bagian['eyebrow'] }}</span><h2 class="text-xl font-bold text-primary">{{ $bagian['title'] }}</h2></div>
+                <span class="k-pill {{ $bagian['pill'] }}">{{ $bagian['data']->count() }}</span>
+            </div>
+            @include('manajemen.driver._tabel', ['daftar' => $bagian['data'], 'aksi' => $bagian['aksi'], 'kosong' => $bagian['kosong']])
+        </section>
+    @endforeach
 @endsection

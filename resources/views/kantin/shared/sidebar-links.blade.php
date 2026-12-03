@@ -1,35 +1,74 @@
-<div class="kantin-sidebar-inner">
-    @php($role = auth()->user()->role)
-    <a class="c-sidebar-brand kantin-brand" href="{{ route('dashboard') }}"><span class="kantin-brand-mark" aria-hidden="true">🍽</span><span>Kantin <b>PCR</b></span></a>
-    <span class="kantin-nav-label">DASHBOARD</span>
-    <nav class="c-sidebar-nav kantin-nav" aria-label="Navigasi kantin">
-        @if ($role === 'admin')
-            <a class="c-sidebar-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><span class="c-sidebar-nav-icon">⌂</span> Dashboard admin</a>
-        @elseif ($role === 'pembeli')
-            <a class="c-sidebar-nav-link {{ request()->routeIs('kantin.pembeli') ? 'active' : '' }}" href="{{ route('kantin.pembeli') }}"><span class="c-sidebar-nav-icon">⌂</span> Dashboard pembeli</a>
-            <a class="c-sidebar-nav-link {{ request()->routeIs('kantin.menu') ? 'active' : '' }}" href="{{ route('kantin.menu') }}"><span class="c-sidebar-nav-icon">🍜</span> Pesan menu</a>
-        @elseif ($role === 'penjual')
-            <a class="c-sidebar-nav-link {{ request()->routeIs('kantin.penjual') ? 'active' : '' }}" href="{{ route('kantin.penjual') }}"><span class="c-sidebar-nav-icon">▤</span> Dashboard penjual</a>
-        @else
-            <a class="c-sidebar-nav-link {{ request()->routeIs('kantin.driver') ? 'active' : '' }}" href="{{ route('kantin.driver') }}"><span class="c-sidebar-nav-icon">➜</span> Dashboard driver</a>
-        @endif
-    </nav>
+@php
+    $role = auth()->user()->role;
+    $link = fn (bool $on) => 'flex items-center px-4 py-3 rounded-xl transition hover:bg-gold hover:text-white '
+        . ($on ? 'bg-primary text-white font-semibold' : 'text-gray-700');
+@endphp
+
+<div class="border-b p-6 text-center">
+    <a href="{{ route('dashboard') }}" class="text-2xl font-bold text-primary">
+        <i class="fas fa-utensils mr-1 text-gold"></i> Kantin <span class="text-gold">PCR</span>
+    </a>
+</div>
+
+<nav class="flex-1 space-y-2 overflow-y-auto p-4" aria-label="Navigasi kantin">
+    <span class="block px-4 py-2 text-xs uppercase text-gray-500">Dashboard</span>
+
+    @if ($role === 'admin')
+        <a class="{{ $link(request()->routeIs('admin.dashboard')) }}" href="{{ route('admin.dashboard') }}">
+            <i class="fas fa-home mr-3 w-5 text-center"></i> Dashboard admin
+        </a>
+    @elseif ($role === 'pembeli')
+        <a class="{{ $link(request()->routeIs('kantin.pembeli')) }}" href="{{ route('kantin.pembeli') }}">
+            <i class="fas fa-home mr-3 w-5 text-center"></i> Dashboard pembeli
+        </a>
+        <a class="{{ $link(request()->routeIs('kantin.menu')) }}" href="{{ route('kantin.menu') }}">
+            <i class="fas fa-utensils mr-3 w-5 text-center"></i> Pesan menu
+        </a>
+    @elseif ($role === 'penjual')
+        <a class="{{ $link(request()->routeIs('kantin.penjual')) }}" href="{{ route('kantin.penjual') }}">
+            <i class="fas fa-home mr-3 w-5 text-center"></i> Dashboard penjual
+        </a>
+    @else
+        <a class="{{ $link(request()->routeIs('kantin.driver')) }}" href="{{ route('kantin.driver') }}">
+            <i class="fas fa-motorcycle mr-3 w-5 text-center"></i> Dashboard driver
+        </a>
+    @endif
+
     @if ($role === 'admin')
         @php($menunggu = \App\Models\User::where('role', 'driver')->where('status', 'menunggu')->count())
-        <span class="kantin-nav-label">PENGELOLAAN</span>
-        <nav class="c-sidebar-nav kantin-nav" aria-label="Pengelolaan admin">
-            <a class="c-sidebar-nav-link {{ request()->routeIs('admin.stan.*') ? 'active' : '' }}" href="{{ route('admin.stan.index') }}"><span class="c-sidebar-nav-icon">▦</span> Kelola stan</a>
-            <a class="c-sidebar-nav-link {{ request()->routeIs('admin.penjual.*') ? 'active' : '' }}" href="{{ route('admin.penjual.index') }}"><span class="c-sidebar-nav-icon">▣</span> Akun penjual</a>
-            <a class="c-sidebar-nav-link {{ request()->routeIs('admin.driver.*') ? 'active' : '' }}" href="{{ route('admin.driver.index') }}"><span class="c-sidebar-nav-icon">➜</span> Persetujuan driver @if ($menunggu > 0)<span class="badge bg-warning text-dark ms-1">{{ $menunggu }}</span>@endif</a>
-        </nav>
+        <span class="mt-4 block px-4 py-2 text-xs uppercase text-gray-500">Pengelolaan</span>
+        <a class="{{ $link(request()->routeIs('admin.stan.*')) }}" href="{{ route('admin.stan.index') }}">
+            <i class="fas fa-store mr-3 w-5 text-center"></i> Kelola stan
+        </a>
+        <a class="{{ $link(request()->routeIs('admin.penjual.*')) }}" href="{{ route('admin.penjual.index') }}">
+            <i class="fas fa-user-tie mr-3 w-5 text-center"></i> Akun penjual
+        </a>
+        <a class="{{ $link(request()->routeIs('admin.driver.*')) }}" href="{{ route('admin.driver.index') }}">
+            <i class="fas fa-motorcycle mr-3 w-5 text-center"></i> Persetujuan driver
+            @if ($menunggu > 0)
+                <span class="ml-auto rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-primary">{{ $menunggu }}</span>
+            @endif
+        </a>
     @endif
+
     @if ($role === 'penjual')
-        <span class="kantin-nav-label">MENU TOKO</span>
-        <nav class="c-sidebar-nav kantin-nav" aria-label="Pengelolaan data">
-            <a class="c-sidebar-nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}" href="{{ route('products.index') }}"><span class="c-sidebar-nav-icon">▣</span> Pengelolaan produk</a>
-            <a class="c-sidebar-nav-link {{ request()->routeIs('stan.*') ? 'active' : '' }}" href="{{ route('stan.index') }}"><span class="c-sidebar-nav-icon">▦</span> Pengelolaan stan</a>
-        </nav>
+        <span class="mt-4 block px-4 py-2 text-xs uppercase text-gray-500">Menu toko</span>
+        <a class="{{ $link(request()->routeIs('products.*')) }}" href="{{ route('products.index') }}">
+            <i class="fas fa-box mr-3 w-5 text-center"></i> Pengelolaan produk
+        </a>
+        <a class="{{ $link(request()->routeIs('stan.*')) }}" href="{{ route('stan.index') }}">
+            <i class="fas fa-store mr-3 w-5 text-center"></i> Pengelolaan stan
+        </a>
     @endif
-    <div class="kantin-sidebar-note"><span>🍜</span><strong>Jajan jadi mudah</strong><small>Temukan pilihan kantin PCR hari ini.</small></div>
-    <div class="kantin-account"><strong>Akun {{ ucfirst($role) }}</strong><small>Akses sesuai peran</small><form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar dari akun ↗</button></form></div>
+</nav>
+
+<div class="flex items-center justify-between border-t p-4">
+    <div class="min-w-0">
+        <span class="block truncate font-medium text-gray-700">{{ auth()->user()->name }}</span>
+        <small class="text-gray-400">Akun {{ ucfirst($role) }}</small>
+    </div>
+    <form action="{{ route('logout') }}" method="POST">
+        @csrf
+        <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800">Logout</button>
+    </form>
 </div>
