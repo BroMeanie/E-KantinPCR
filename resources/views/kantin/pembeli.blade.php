@@ -62,8 +62,13 @@
                         <div class="flex flex-wrap items-center gap-2"><strong>{{ $pesananAktif['nomor'] }}</strong><span class="k-pill pill-{{ $pesananAktif['key'] }}">{{ $pesananAktif['status'] }}</span></div>
                         <h3 class="mt-1 font-semibold text-gray-900">{{ $pesananAktif['stan'] }}</h3>
                         <p class="text-sm text-gray-500">{{ $pesananAktif['item'] }}</p>
+<<<<<<< HEAD
                         <div class="mt-3 grid grid-cols-5 gap-1.5">
                             @for ($step = 1; $step <= 5; $step++)
+=======
+                        <div class="mt-3 grid grid-cols-4 gap-1.5">
+                            @for ($step = 1; $step <= 4; $step++)
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
                                 <span class="h-1.5 rounded-full {{ $step < $pesananAktif['progress'] ? 'bg-gold' : ($step === $pesananAktif['progress'] ? 'bg-primary' : 'bg-gray-200') }}"></span>
                             @endfor
                         </div>
@@ -73,7 +78,11 @@
                 </div>
                 <div class="mt-5 flex items-center justify-between border-t pt-4 text-sm text-gray-500">
                     <span><i class="far fa-clock mr-1"></i> Biaya antar <strong class="text-gray-800">{{ $pesananAktif['biaya_antar'] }}</strong></span>
+<<<<<<< HEAD
                     <a class="font-medium text-gold hover:underline" href="{{ route('kantin.pesanan.show', $pesananAktif['id']) }}">Lihat detail &amp; status <i class="fas fa-arrow-right text-xs"></i></a>
+=======
+                    <a class="font-medium text-gold hover:underline" href="{{ route('kantin.menu') }}">Pesan lagi <i class="fas fa-arrow-right text-xs"></i></a>
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
                 </div>
             @else
                 @include('kantin.shared.empty', ['icon' => 'fa-bag-shopping', 'title' => 'Belum ada pesanan aktif', 'text' => 'Pilih menu favoritmu, lalu pesan langsung dari dashboard.'])
@@ -83,7 +92,11 @@
 
         {{-- Riwayat --}}
         <section class="k-card xl:col-span-2" id="riwayat-pesanan">
+<<<<<<< HEAD
             <div class="k-card-heading"><div><span class="k-eyebrow">Pesanan sebelumnya</span><h2>Riwayat pesanan</h2></div><a href="{{ route('kantin.pesanan.index') }}" class="text-sm font-medium text-gold hover:underline">Semua pesanan</a></div>
+=======
+            <div class="k-card-heading"><div><span class="k-eyebrow">Pesanan sebelumnya</span><h2>Riwayat pesanan</h2></div></div>
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
             <div class="divide-y">
                 @forelse ($riwayat as $item)
                     <div class="flex items-start gap-3 py-3">
@@ -103,5 +116,9 @@
         </section>
     </div>
 
+<<<<<<< HEAD
     <p class="text-center text-xs text-gray-400">Pesanan bisa dibatalkan selama penjual belum mengonfirmasi. Pembayaran dilakukan langsung di kantin.</p>
+=======
+    <p class="text-center text-xs text-gray-400">Pesanan tersimpan di database. Pembayaran belum terhubung; pesanan dibuat sebagai bayar langsung di kantin.</p>
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
 @endsection

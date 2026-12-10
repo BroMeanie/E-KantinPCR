@@ -21,10 +21,16 @@
     </div>
 
     {{-- Statistik --}}
+<<<<<<< HEAD
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         @include('kantin.shared.stat', ['icon' => 'fa-clock', 'tone' => 'amber', 'label' => 'Menunggu konfirmasi', 'value' => $ringkasan['menunggu']])
         @include('kantin.shared.stat', ['icon' => 'fa-fire-burner', 'tone' => 'blue', 'label' => 'Sedang disiapkan', 'value' => $ringkasan['disiapkan']])
         @include('kantin.shared.stat', ['icon' => 'fa-bag-shopping', 'tone' => 'blue', 'label' => 'Siap diambil', 'value' => $ringkasan['siap']])
+=======
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        @include('kantin.shared.stat', ['icon' => 'fa-clock', 'tone' => 'amber', 'label' => 'Menunggu konfirmasi', 'value' => $ringkasan['menunggu']])
+        @include('kantin.shared.stat', ['icon' => 'fa-fire-burner', 'tone' => 'blue', 'label' => 'Sedang disiapkan', 'value' => $ringkasan['disiapkan']])
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
         @include('kantin.shared.stat', ['icon' => 'fa-motorcycle', 'tone' => 'violet', 'label' => 'Dalam pengantaran', 'value' => $ringkasan['diantar']])
         @include('kantin.shared.stat', ['icon' => 'fa-check', 'tone' => 'green', 'label' => 'Pesanan selesai', 'value' => $ringkasan['selesai']])
     </div>
@@ -45,6 +51,7 @@
                             <td><span class="k-pill pill-{{ $item['key'] }}">{{ $item['status'] }}</span></td>
                             <td class="text-gray-400">{{ $item['waktu'] }}</td>
                             <td>
+<<<<<<< HEAD
                                 @if ($item['key'] === 'menunggu' || $item['key'] === 'disiapkan')
                                     <div class="flex flex-col items-start gap-2">
                                         @if ($item['key'] === 'menunggu')
@@ -63,6 +70,10 @@
                                     </div>
                                 @elseif ($item['dibatalkan'])
                                     <small class="text-gray-500">{{ $item['dibatalkan_oleh'] === 'pembeli' ? 'Dibatalkan pembeli' : 'Kamu tolak' }}</small>
+=======
+                                @if ($item['key'] === 'menunggu')
+                                    <form method="POST" action="{{ route('kantin.pesanan.confirm', $item['id']) }}">@csrf<button class="k-btn k-btn-primary k-btn-sm" type="submit">Terima</button></form>
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
                                 @else
                                     <span class="text-gray-400">—</span>
                                 @endif

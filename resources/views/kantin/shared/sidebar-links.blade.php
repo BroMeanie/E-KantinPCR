@@ -24,9 +24,12 @@
         <a class="{{ $link(request()->routeIs('kantin.menu')) }}" href="{{ route('kantin.menu') }}">
             <i class="fas fa-utensils mr-3 w-5 text-center"></i> Pesan menu
         </a>
+<<<<<<< HEAD
         <a class="{{ $link(request()->routeIs('kantin.pesanan.index', 'kantin.pesanan.show')) }}" href="{{ route('kantin.pesanan.index') }}">
             <i class="fas fa-clipboard-list mr-3 w-5 text-center"></i> Pesanan saya
         </a>
+=======
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
     @elseif ($role === 'penjual')
         <a class="{{ $link(request()->routeIs('kantin.penjual')) }}" href="{{ route('kantin.penjual') }}">
             <i class="fas fa-home mr-3 w-5 text-center"></i> Dashboard penjual

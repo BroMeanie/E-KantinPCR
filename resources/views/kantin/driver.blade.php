@@ -55,7 +55,11 @@
                                 @else
                                     <span class="text-sm text-gray-400">Nomor telepon belum tersedia</span>
                                 @endif
+<<<<<<< HEAD
                                 @if ($item['key'] === 'siap')
+=======
+                                @if ($item['key'] === 'disiapkan')
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
                                     <form method="POST" action="{{ route('kantin.pesanan.pickup', $item['id']) }}">@csrf<button type="submit" class="k-btn k-btn-primary k-btn-sm" {{ $tersedia ? '' : 'disabled' }}>Ambil pesanan <i class="fas fa-arrow-right"></i></button></form>
                                 @elseif ($item['key'] === 'diantar')
                                     <form class="w-full space-y-2" method="POST" action="{{ route('kantin.pesanan.complete', $item['id']) }}" enctype="multipart/form-data">
@@ -69,7 +73,11 @@
                         </div>
                     </article>
                 @empty
+<<<<<<< HEAD
                     @include('kantin.shared.empty', ['icon' => 'fa-motorcycle', 'title' => 'Belum ada tugas pengantaran', 'text' => 'Pesanan muncul di sini setelah penjual menandainya siap diambil.'])
+=======
+                    @include('kantin.shared.empty', ['icon' => 'fa-motorcycle', 'title' => 'Belum ada tugas pengantaran', 'text' => 'Pesanan baru muncul setelah penjual mengonfirmasi pesanan.'])
+>>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
                 @endforelse
             </div>
         </section>
