@@ -11,9 +11,14 @@ class Order extends Model
     public const STATUS_LABELS = [
         'menunggu_konfirmasi' => 'Menunggu konfirmasi',
         'disiapkan' => 'Disiapkan',
+        'siap_diambil' => 'Siap diambil',
         'diantar' => 'Diantar',
         'selesai' => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
     ];
+
+    /** Status yang masih berjalan (belum selesai atau dibatalkan). */
+    public const STATUS_AKTIF = ['menunggu_konfirmasi', 'disiapkan', 'siap_diambil', 'diantar'];
 
     protected $fillable = [
         'stan_id',
@@ -27,6 +32,8 @@ class Order extends Model
         'biaya_antar',
         'status',
         'catatan',
+        'alasan_batal',
+        'dibatalkan_oleh',
         'bukti_pengantaran',
     ];
 
@@ -68,8 +75,10 @@ class Order extends Model
         return match ($this->status) {
             'menunggu_konfirmasi' => 'menunggu',
             'disiapkan' => 'disiapkan',
+            'siap_diambil' => 'siap',
             'diantar' => 'diantar',
             'selesai' => 'selesai',
+            'dibatalkan' => 'batal',
             default => 'blue',
         };
     }

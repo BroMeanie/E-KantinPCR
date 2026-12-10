@@ -70,6 +70,15 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/pesanan', [KantinController::class, 'buatPesanan'])
                 ->name('pesanan.store');
+
+            Route::get('/pesanan-saya', [KantinController::class, 'pesananSaya'])
+                ->name('pesanan.index');
+
+            Route::get('/pesanan-saya/{order}', [KantinController::class, 'detailPesanan'])
+                ->name('pesanan.show');
+
+            Route::post('/pesanan-saya/{order}/batal', [KantinController::class, 'batalkanPesanan'])
+                ->name('pesanan.cancel');
         });
 
         // Penjual
@@ -79,6 +88,12 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/pesanan/{order}/konfirmasi', [KantinController::class, 'konfirmasiPesanan'])
                 ->name('pesanan.confirm');
+
+            Route::post('/pesanan/{order}/siap', [KantinController::class, 'tandaiSiap'])
+                ->name('pesanan.ready');
+
+            Route::post('/pesanan/{order}/tolak', [KantinController::class, 'tolakPesanan'])
+                ->name('pesanan.reject');
         });
 
         // Driver

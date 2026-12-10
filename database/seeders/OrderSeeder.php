@@ -15,9 +15,11 @@ class OrderSeeder extends Seeder
         $driver = User::where('email', 'driver@kantin.test')->firstOrFail();
         $examples = [
             ['nomor' => 'ORD-2484', 'tujuan' => 'Gedung Teknik · Lantai 2', 'status' => 'menunggu_konfirmasi', 'products' => ['Nasi ayam geprek' => 2]],
-            ['nomor' => 'ORD-2483', 'tujuan' => 'Perpustakaan PCR', 'status' => 'disiapkan', 'products' => ['Mie goreng spesial' => 1]],
+            ['nomor' => 'ORD-2483', 'tujuan' => 'Perpustakaan PCR', 'status' => 'siap_diambil', 'products' => ['Mie goreng spesial' => 1]],
+            ['nomor' => 'ORD-2485', 'tujuan' => 'Gedung Teknik · Lantai 1', 'status' => 'disiapkan', 'products' => ['Nasi goreng spesial' => 1]],
             ['nomor' => 'ORD-2481', 'tujuan' => 'Gedung Elektro · Lantai 1', 'status' => 'diantar', 'products' => ['Nasi goreng spesial' => 1]],
             ['nomor' => 'ORD-2478', 'tujuan' => 'Gedung Perpustakaan', 'status' => 'selesai', 'products' => ['Es teh lemon' => 2]],
+            ['nomor' => 'ORD-2470', 'tujuan' => 'Gedung Administrasi', 'status' => 'dibatalkan', 'oleh' => 'penjual', 'alasan' => 'Stok habis', 'products' => ['Air mineral' => 1]],
             ['nomor' => 'ORD-2412', 'tujuan' => 'Gedung Administrasi', 'status' => 'selesai', 'products' => ['Air mineral' => 1, 'Roti cokelat' => 1]],
         ];
 
@@ -38,6 +40,8 @@ class OrderSeeder extends Seeder
                     'pembeli' => 'Pembeli',
                     'tujuan' => $example['tujuan'],
                     'status' => $example['status'],
+                    'dibatalkan_oleh' => $example['oleh'] ?? null,
+                    'alasan_batal' => $example['alasan'] ?? null,
                     'biaya_antar' => 4000,
                     'total' => $subtotal + 4000,
                 ]

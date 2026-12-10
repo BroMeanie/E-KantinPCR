@@ -3,47 +3,89 @@
 @section('title', 'Pilih Menu')
 
 @section('content')
-<div class="container-fluid kantin-dashboard">
-    <div class="kantin-page-heading">
-        <div><span class="kantin-eyebrow">KANTIN PCR · MENU</span><h1>Pilih menu favoritmu</h1><p>Pesanan dari stan yang berbeda akan diproses secara terpisah.</p></div>
-        <a class="btn kantin-btn-outline" href="{{ route('kantin.pembeli') }}">← Kembali ke dashboard</a>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <span class="k-eyebrow">Kantin PCR · Menu</span>
+            <h1 class="mt-1 text-3xl font-bold text-primary">Pilih menu favoritmu</h1>
+            <p class="mt-1 text-gray-500">Pesanan dari stan yang berbeda akan diproses secara terpisah.</p>
+        </div>
+        <a class="k-btn k-btn-outline" href="{{ route('kantin.pembeli') }}"><i class="fas fa-arrow-left"></i> Kembali ke dashboard</a>
     </div>
 
     <form method="POST" action="{{ route('kantin.pesanan.store') }}" id="order-form">
         @csrf
-        <div class="row">
-            <div class="col-xl-8">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div class="space-y-6 xl:col-span-2">
                 @forelse ($produk->groupBy('stan_id') as $produkStan)
-                    <section class="kantin-card mb-4">
-                        <div class="kantin-card-heading"><div><span class="kantin-eyebrow">{{ $produkStan->first()->stan->jenis }}</span><h2>{{ $produkStan->first()->stan->nama_stan }}</h2></div><span class="stan-location-chip">⌖ {{ $produkStan->first()->stan->lokasi ?: 'Kantin PCR' }}</span></div>
-                        <div class="menu-product-list">
+                    <section class="k-card">
+                        <div class="k-card-heading">
+                            <div><span class="k-eyebrow">{{ $produkStan->first()->stan->jenis }}</span><h2>{{ $produkStan->first()->stan->nama_stan }}</h2></div>
+                            <span class="k-pill pill-gray"><i class="fas fa-location-dot mr-1"></i> {{ $produkStan->first()->stan->lokasi ?: 'Kantin PCR' }}</span>
+                        </div>
+                        <div class="divide-y">
                             @foreach ($produkStan as $item)
-                                <article class="menu-product">
-                                    @if ($item->gambar)<img class="menu-product-art menu-product-photo" src="{{ asset($item->gambar) }}" alt="Foto {{ $item->nama_produk }}">@else<div class="menu-product-art art-{{ $loop->iteration % 3 }}" aria-hidden="true">{{ $item->kategori === 'Minuman' ? '🥤' : ($item->kategori === 'Camilan' ? '🥟' : '🍛') }}</div>@endif
-                                    <div class="menu-product-copy"><span>{{ $item->kategori }}</span><h3>{{ $item->nama_produk }}</h3><p>{{ $item->deskripsi ?: 'Menu pilihan dari '.$item->stan->nama_stan.'.' }}</p><strong>Rp {{ number_format((float) $item->harga, 0, ',', '.') }}</strong></div>
-                                    <label class="quantity-control"><span>Jumlah</span><input class="menu-quantity" type="number" min="0" max="{{ $item->stok }}" name="items[{{ $item->id }}]" value="{{ old('items.'.$item->id, 0) }}" data-price="{{ $item->harga }}" data-stan="{{ $item->stan_id }}" aria-label="Jumlah {{ $item->nama_produk }}"></label>
+                                <article class="flex items-center gap-4 py-4">
+                                    @if ($item->gambar)
+                                        <img class="h-20 w-20 shrink-0 rounded-xl object-cover" src="{{ asset($item->gambar) }}" alt="Foto {{ $item->nama_produk }}" loading="lazy">
+                                    @else
+                                        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl text-gold" aria-hidden="true">
+                                            <i class="fas {{ $item->kategori === 'Minuman' ? 'fa-mug-hot' : ($item->kategori === 'Camilan' ? 'fa-cookie-bite' : 'fa-bowl-rice') }}"></i>
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0 flex-1">
+                                        <span class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ $item->kategori }}</span>
+                                        <h3 class="font-semibold text-gray-900">{{ $item->nama_produk }}</h3>
+                                        <p class="line-clamp-2 text-sm text-gray-500">{{ $item->deskripsi ?: 'Menu pilihan dari '.$item->stan->nama_stan.'.' }}</p>
+                                        <strong class="mt-1 block text-primary">Rp {{ number_format((float) $item->harga, 0, ',', '.') }}</strong>
+                                    </div>
+                                    <label class="flex shrink-0 flex-col items-center text-xs text-gray-500">
+                                        <span class="mb-1">Jumlah</span>
+                                        <input class="menu-quantity k-input w-20 px-2 py-2 text-center" type="number" min="0" max="{{ $item->stok }}" name="items[{{ $item->id }}]" value="{{ old('items.'.$item->id, 0) }}" data-price="{{ $item->harga }}" data-stan="{{ $item->stan_id }}" aria-label="Jumlah {{ $item->nama_produk }}">
+                                    </label>
                                 </article>
                             @endforeach
                         </div>
                     </section>
                 @empty
-                    <div class="kantin-card"><div class="kantin-empty"><span>🍽️</span><strong>Menu belum tersedia</strong><p>Stan belum memiliki produk aktif dengan stok.</p><a href="{{ route('kantin.pembeli') }}" class="btn kantin-btn-primary">Kembali</a></div></div>
+                    <div class="k-card">
+                        @include('kantin.shared.empty', ['icon' => 'fa-utensils', 'title' => 'Menu belum tersedia', 'text' => 'Stan belum memiliki produk aktif dengan stok.'])
+                        <div class="text-center"><a href="{{ route('kantin.pembeli') }}" class="k-btn k-btn-primary">Kembali</a></div>
+                    </div>
                 @endforelse
             </div>
-            <aside class="col-xl-4">
-                <div class="kantin-card checkout-card"><span class="kantin-eyebrow">DETAIL PENGANTARAN</span><h2>Ke mana pesananmu?</h2>
-                    <div class="kantin-form-group"><label class="kantin-form-label" for="pembeli">Nama pembeli / penerima</label><input class="form-control kantin-input" id="pembeli" name="pembeli" value="{{ old('pembeli') }}" maxlength="100" placeholder="Masukkan nama penerima" autocomplete="name" required></div>
-                    <div class="kantin-form-group"><label class="kantin-form-label" for="pembeli_no_hp">Nomor HP pembeli</label><input class="form-control kantin-input" id="pembeli_no_hp" name="pembeli_no_hp" type="tel" value="{{ old('pembeli_no_hp') }}" maxlength="20" placeholder="Contoh: 081234567890" autocomplete="tel" required><small class="form-text text-muted">Nomor ini dipakai driver untuk menghubungimu.</small></div>
-                    <div class="kantin-form-group"><label class="kantin-form-label" for="tujuan">Lokasi pengantaran</label><input class="form-control kantin-input" id="tujuan" name="tujuan" value="{{ old('tujuan') }}" maxlength="180" placeholder="Contoh: Gedung Teknik, lantai 2" required></div>
-                    <div class="kantin-form-group"><label class="kantin-form-label" for="catatan">Catatan untuk penjual <span>(opsional)</span></label><textarea class="form-control kantin-input" id="catatan" name="catatan" rows="2" maxlength="500" placeholder="Contoh: sambal dipisah">{{ old('catatan') }}</textarea></div>
-                    <div class="checkout-summary"><div><span>Subtotal menu</span><strong id="menu-subtotal">Rp 0</strong></div><div><span>Biaya antar</span><strong id="delivery-total">Rp 0</strong></div><hr><div class="checkout-grand-total"><span>Estimasi total</span><strong id="order-total">Rp 0</strong></div></div>
-                    <p class="checkout-note">Pembayaran dilakukan langsung di kantin. Biaya antar Rp 4.000 untuk setiap stan yang dipesan.</p>
-                    <button type="submit" class="btn kantin-btn-primary w-100">Buat pesanan <span aria-hidden="true">→</span></button>
+
+            <aside>
+                <div class="k-card space-y-5 xl:sticky xl:top-0">
+                    <div><span class="k-eyebrow">Detail pengantaran</span><h2 class="text-xl font-bold text-primary">Ke mana pesananmu?</h2></div>
+                    <div>
+                        <label class="k-label" for="pembeli">Nama pembeli / penerima</label>
+                        <input class="k-input" id="pembeli" name="pembeli" value="{{ old('pembeli') }}" maxlength="100" placeholder="Masukkan nama penerima" autocomplete="name" required>
+                    </div>
+                    <div>
+                        <label class="k-label" for="pembeli_no_hp">Nomor HP pembeli</label>
+                        <input class="k-input" id="pembeli_no_hp" name="pembeli_no_hp" type="tel" value="{{ old('pembeli_no_hp') }}" maxlength="20" placeholder="Contoh: 081234567890" autocomplete="tel" required>
+                        <p class="k-hint">Nomor ini dipakai driver untuk menghubungimu.</p>
+                    </div>
+                    <div>
+                        <label class="k-label" for="tujuan">Lokasi pengantaran</label>
+                        <input class="k-input" id="tujuan" name="tujuan" value="{{ old('tujuan') }}" maxlength="180" placeholder="Contoh: Gedung Teknik, lantai 2" required>
+                    </div>
+                    <div>
+                        <label class="k-label" for="catatan">Catatan untuk penjual <span>(opsional)</span></label>
+                        <textarea class="k-input" id="catatan" name="catatan" rows="2" maxlength="500" placeholder="Contoh: sambal dipisah">{{ old('catatan') }}</textarea>
+                    </div>
+                    <div class="space-y-2 rounded-xl bg-gray-50 p-4 text-sm">
+                        <div class="flex justify-between text-gray-600"><span>Subtotal menu</span><strong id="menu-subtotal" class="text-gray-900">Rp 0</strong></div>
+                        <div class="flex justify-between text-gray-600"><span>Biaya antar</span><strong id="delivery-total" class="text-gray-900">Rp 0</strong></div>
+                        <hr>
+                        <div class="flex justify-between text-base"><span class="font-semibold text-gray-700">Estimasi total</span><strong id="order-total" class="text-primary">Rp 0</strong></div>
+                    </div>
+                    <p class="text-xs text-gray-500">Pembayaran dilakukan langsung di kantin. Biaya antar Rp 4.000 untuk setiap stan yang dipesan.</p>
+                    <button type="submit" class="k-btn k-btn-primary w-full">Buat pesanan <i class="fas fa-arrow-right"></i></button>
                 </div>
             </aside>
         </div>
     </form>
-</div>
 @endsection
 
 @section('javascript')

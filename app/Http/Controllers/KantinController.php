@@ -21,7 +21,7 @@ class KantinController extends Controller
         $warna = ['blue', 'cyan', 'indigo'];
         $activeOrder = Order::with(['stan', 'items'])
             ->where('pembeli_id', auth()->id())
-            ->whereIn('status', ['menunggu_konfirmasi', 'disiapkan', 'diantar'])
+            ->whereIn('status', Order::STATUS_AKTIF)
             ->latest()
             ->first();
 
@@ -60,9 +60,10 @@ class KantinController extends Controller
             'ringkasan' => [
                 'menunggu' => (int) ($counts['menunggu_konfirmasi'] ?? 0),
                 'disiapkan' => (int) ($counts['disiapkan'] ?? 0),
+                'siap' => (int) ($counts['siap_diambil'] ?? 0),
                 'diantar' => (int) ($counts['diantar'] ?? 0),
                 'selesai' => (int) ($counts['selesai'] ?? 0),
-                'total' => (int) $counts->sum(),
+                'total' => (int) $counts->except('dibatalkan')->sum(),
             ],
         ]);
     }
@@ -70,9 +71,9 @@ class KantinController extends Controller
     public function driver(): View
     {
         return view('kantin.driver', [
-            'tersedia' => session('driver_tersedia', true),
+            'tersedia' => (bool) auth()->user()->driver_tersedia,
             'pengantaran' => Order::with(['stan', 'items'])->where(function ($query) {
-                $query->where('status', 'disiapkan')->orWhere(function ($assigned) {
+                $query->where('status', 'siap_diambil')->orWhere(function ($assigned) {
                     $assigned->where('driver_id', auth()->id())->where('status', 'diantar');
                 });
             })->latest()->get()->map(fn (Order $order) => $this->presentOrder($order)),
@@ -171,7 +172,8 @@ class KantinController extends Controller
 
     public function toggleAvailability(): RedirectResponse
     {
-        session(['driver_tersedia' => ! session('driver_tersedia', true)]);
+        $user = auth()->user();
+        $user->forceFill(['driver_tersedia' => ! $user->driver_tersedia])->save();
 
         return redirect()->route('kantin.driver')->with('success', 'Status ketersediaan driver diperbarui.');
     }
@@ -187,16 +189,21 @@ class KantinController extends Controller
 
     public function ambilPesanan(Order $order): RedirectResponse
     {
-        abort_unless(session('driver_tersedia', true), 403, 'Ubah status menjadi tersedia sebelum mengambil pesanan.');
-        abort_unless($order->status === 'disiapkan', 409, 'Pesanan ini tidak lagi menunggu driver.');
-        $order->update(['status' => 'diantar', 'driver_id' => auth()->id()]);
+        abort_unless(auth()->user()->driver_tersedia, 403, 'Ubah status menjadi tersedia sebelum mengambil pesanan.');
+
+        // Kunci baris agar dua driver tidak bisa mengambil pesanan yang sama.
+        DB::transaction(function () use ($order) {
+            $terkunci = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless($terkunci->status === 'siap_diambil', 409, 'Pesanan ini belum siap atau sudah diambil driver lain.');
+            $terkunci->update(['status' => 'diantar', 'driver_id' => auth()->id()]);
+        });
 
         return back()->with('success', "Pesanan {$order->nomor} masuk ke dalam pengantaran.");
     }
 
     public function selesaikanPesanan(Request $request, Order $order): RedirectResponse
     {
-        abort_unless(session('driver_tersedia', true), 403, 'Ubah status menjadi tersedia untuk menyelesaikan pengantaran.');
+        abort_unless(auth()->user()->driver_tersedia, 403, 'Ubah status menjadi tersedia untuk menyelesaikan pengantaran.');
         abort_unless($order->status === 'diantar', 409, 'Pesanan ini tidak sedang diantar.');
         abort_unless((int) $order->driver_id === (int) auth()->id(), 403, 'Pengantaran ini ditugaskan ke driver lain.');
 
@@ -208,6 +215,86 @@ class KantinController extends Controller
         $order->update(['status' => 'selesai', 'bukti_pengantaran' => $proofPath]);
 
         return back()->with('success', "Pengantaran {$order->nomor} selesai.");
+    }
+
+    public function pesananSaya(Request $request): View
+    {
+        $filter = in_array($request->query('status'), ['aktif', 'selesai', 'dibatalkan'], true) ? $request->query('status') : 'semua';
+        $query = Order::with(['stan', 'items'])->where('pembeli_id', auth()->id());
+
+        match ($filter) {
+            'aktif' => $query->whereIn('status', Order::STATUS_AKTIF),
+            'selesai' => $query->where('status', 'selesai'),
+            'dibatalkan' => $query->where('status', 'dibatalkan'),
+            default => null,
+        };
+
+        $pesanan = $query->latest()->paginate(8)->withQueryString();
+        $pesanan->getCollection()->transform(fn (Order $order) => $this->presentOrder($order));
+
+        return view('kantin.pesanan', ['pesanan' => $pesanan, 'filter' => $filter]);
+    }
+
+    public function detailPesanan(Order $order): View
+    {
+        abort_unless((int) $order->pembeli_id === (int) auth()->id(), 404);
+        $order->load(['stan', 'items', 'driver']);
+
+        return view('kantin.pesanan-detail', [
+            'pesanan' => $this->presentOrder($order),
+            'order' => $order,
+            'langkah' => ['Menunggu konfirmasi', 'Disiapkan', 'Siap diambil', 'Diantar', 'Selesai'],
+            'bisaBatal' => $order->status === 'menunggu_konfirmasi',
+        ]);
+    }
+
+    public function batalkanPesanan(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless((int) $order->pembeli_id === (int) auth()->id(), 404);
+        $data = $request->validate(['alasan' => ['nullable', 'string', 'max:200']]);
+
+        DB::transaction(function () use ($order, $data) {
+            $terkunci = Order::with('items')->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless($terkunci->status === 'menunggu_konfirmasi', 409, 'Pesanan sudah diproses penjual dan tidak bisa dibatalkan.');
+            $this->batalkan($terkunci, 'pembeli', $data['alasan'] ?? 'Dibatalkan oleh pembeli.');
+        });
+
+        return redirect()->route('kantin.pesanan.show', $order)->with('success', "Pesanan {$order->nomor} dibatalkan.");
+    }
+
+    public function tolakPesanan(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless((int) $order->stan_id === (int) auth()->user()->stanToko()->id, 404);
+        $data = $request->validate(['alasan' => ['required', 'string', 'max:200']], ['alasan.required' => 'Tulis alasan penolakan untuk pembeli.']);
+
+        DB::transaction(function () use ($order, $data) {
+            $terkunci = Order::with('items')->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($terkunci->status, ['menunggu_konfirmasi', 'disiapkan'], true), 409, 'Pesanan ini sudah tidak bisa ditolak.');
+            $this->batalkan($terkunci, 'penjual', $data['alasan']);
+        });
+
+        return back()->with('success', "Pesanan {$order->nomor} ditolak dan stok dikembalikan.");
+    }
+
+    public function tandaiSiap(Order $order): RedirectResponse
+    {
+        abort_unless((int) $order->stan_id === (int) auth()->user()->stanToko()->id, 404);
+        abort_unless($order->status === 'disiapkan', 409, 'Hanya pesanan yang sedang disiapkan yang bisa ditandai siap.');
+        $order->update(['status' => 'siap_diambil']);
+
+        return back()->with('success', "Pesanan {$order->nomor} siap diambil driver.");
+    }
+
+    /** Mengubah pesanan menjadi dibatalkan dan mengembalikan stok. Panggil di dalam transaksi. */
+    private function batalkan(Order $order, string $oleh, string $alasan): void
+    {
+        foreach ($order->items as $item) {
+            if ($item->product_id) {
+                Product::whereKey($item->product_id)->increment('stok', $item->jumlah);
+            }
+        }
+
+        $order->update(['status' => 'dibatalkan', 'dibatalkan_oleh' => $oleh, 'alasan_batal' => $alasan]);
     }
 
     public function lihatBuktiPengantaran(Order $order)
@@ -242,10 +329,14 @@ class KantinController extends Controller
             'progress' => match ($order->status) {
                 'menunggu_konfirmasi' => 1,
                 'disiapkan' => 2,
-                'diantar' => 3,
-                'selesai' => 4,
-                default => 1,
+                'siap_diambil' => 3,
+                'diantar' => 4,
+                'selesai' => 5,
+                default => 0,
             },
+            'dibatalkan' => $order->status === 'dibatalkan',
+            'alasan_batal' => $order->alasan_batal,
+            'dibatalkan_oleh' => $order->dibatalkan_oleh,
         ];
     }
 

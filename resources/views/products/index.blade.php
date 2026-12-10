@@ -3,9 +3,51 @@
 @section('title', 'Pengelolaan Produk')
 
 @section('content')
-<div class="container-fluid kantin-dashboard">
-    <div class="kantin-page-heading"><div><span class="kantin-eyebrow">KANTIN PCR · MENU WARUNG</span><h1>Pengelolaan produk</h1><p>Atur menu, harga, stok, dan ketersediaan produk.</p></div><a href="{{ route('products.create') }}" class="btn kantin-btn-primary">＋ Tambah produk</a></div>
-    <div class="row kantin-stat-row mb-3"><div class="col-6 col-xl-4 mb-3"><div class="kantin-stat"><span class="stat-icon stat-blue">▣</span><div><small>Total produk</small><strong>{{ $totalProduk }}</strong></div></div></div><div class="col-6 col-xl-4 mb-3"><div class="kantin-stat"><span class="stat-icon stat-green">✓</span><div><small>Produk aktif</small><strong>{{ $produkAktif }}</strong></div></div></div><div class="col-12 col-xl-4 mb-3"><div class="kantin-stat"><span class="stat-icon stat-amber">!</span><div><small>Stok menipis · 5 atau kurang</small><strong>{{ $stokMenipis }}</strong></div></div></div></div>
-    <section class="kantin-card"><div class="kantin-card-heading"><div><span class="kantin-eyebrow">INVENTARIS MENU</span><h2>Daftar produk</h2></div><span class="kantin-pill pill-blue">{{ $products->total() }} produk</span></div><div class="table-responsive"><table class="table kantin-table mb-0"><thead><tr><th>Produk</th><th>Stan</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody>@forelse ($products as $product)<tr><td><strong>{{ $product->nama_produk }}</strong>@if ($product->deskripsi)<small class="d-block muted-cell">{{ \Illuminate\Support\Str::limit($product->deskripsi, 64) }}</small>@endif</td><td>{{ $product->stan->nama_stan }}</td><td>{{ $product->kategori }}</td><td><strong>Rp {{ number_format((float) $product->harga, 0, ',', '.') }}</strong></td><td><span class="{{ $product->stok <= 5 ? 'stock-low' : 'product-stock' }}">{{ $product->stok }} tersedia</span></td><td><span class="kantin-pill {{ $product->is_aktif ? 'pill-green' : 'pill-amber' }}">{{ $product->is_aktif ? 'Aktif' : 'Nonaktif' }}</span></td><td><div class="product-actions"><a class="btn kantin-btn-soft btn-sm" href="{{ route('products.edit', $product) }}">Ubah</a><form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('Hapus produk {{ addslashes($product->nama_produk) }}?')">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm" type="submit">Hapus</button></form></div></td></tr>@empty<tr><td colspan="7"><div class="kantin-empty compact"><span>🍽️</span><strong>Belum ada produk</strong><p>Tambahkan produk pertamamu untuk mulai menerima pesanan.</p></div></td></tr>@endforelse</tbody></table></div><div class="mt-3">{{ $products->links() }}</div></section>
-</div>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <span class="k-eyebrow">Kantin PCR · Menu warung</span>
+            <h1 class="mt-1 text-3xl font-bold text-primary">Pengelolaan produk</h1>
+            <p class="mt-1 text-gray-500">Atur menu, harga, stok, dan ketersediaan produk.</p>
+        </div>
+        <a href="{{ route('products.create') }}" class="k-btn k-btn-primary"><i class="fas fa-plus"></i> Tambah produk</a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        @include('kantin.shared.stat', ['icon' => 'fa-box', 'tone' => 'blue', 'label' => 'Total produk', 'value' => $totalProduk])
+        @include('kantin.shared.stat', ['icon' => 'fa-check', 'tone' => 'green', 'label' => 'Produk aktif', 'value' => $produkAktif])
+        @include('kantin.shared.stat', ['icon' => 'fa-triangle-exclamation', 'tone' => 'amber', 'label' => 'Stok menipis · 5 atau kurang', 'value' => $stokMenipis])
+    </div>
+
+    <section class="overflow-hidden rounded-2xl bg-white shadow">
+        <div class="k-card-heading p-6 pb-0">
+            <div><span class="k-eyebrow">Inventaris menu</span><h2 class="text-xl font-bold text-primary">Daftar produk</h2></div>
+            <span class="k-pill pill-blue">{{ $products->total() }} produk</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="k-table">
+                <thead><tr><th>Produk</th><th>Stan</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>
+                @forelse ($products as $product)
+                    <tr>
+                        <td><strong class="text-gray-900">{{ $product->nama_produk }}</strong>@if ($product->deskripsi)<small class="block text-gray-400">{{ \Illuminate\Support\Str::limit($product->deskripsi, 64) }}</small>@endif</td>
+                        <td>{{ $product->stan->nama_stan }}</td>
+                        <td>{{ $product->kategori }}</td>
+                        <td><strong>Rp {{ number_format((float) $product->harga, 0, ',', '.') }}</strong></td>
+                        <td><span class="{{ $product->stok <= 5 ? 'font-semibold text-red-600' : 'text-gray-700' }}">{{ $product->stok }} tersedia</span></td>
+                        <td><span class="k-pill {{ $product->is_aktif ? 'pill-green' : 'pill-gray' }}">{{ $product->is_aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <a class="k-btn k-btn-soft k-btn-sm" href="{{ route('products.edit', $product) }}"><i class="fas fa-pen"></i> Ubah</a>
+                                <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('Hapus produk {{ addslashes($product->nama_produk) }}?')">@csrf @method('DELETE')<button class="k-btn k-btn-danger k-btn-sm" type="submit"><i class="fas fa-trash"></i> Hapus</button></form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7">@include('kantin.shared.empty', ['icon' => 'fa-utensils', 'title' => 'Belum ada produk', 'text' => 'Tambahkan produk pertamamu untuk mulai menerima pesanan.'])</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="px-6 py-4">{{ $products->links() }}</div>
+    </section>
 @endsection
