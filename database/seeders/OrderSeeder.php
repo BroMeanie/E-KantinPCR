@@ -40,6 +40,7 @@ class OrderSeeder extends Seeder
                     'pembeli' => 'Pembeli',
                     'tujuan' => $example['tujuan'],
                     'status' => $example['status'],
+                    'status_bayar' => $example['status'] === 'selesai' ? 'lunas' : 'belum_bayar',
                     'dibatalkan_oleh' => $example['oleh'] ?? null,
                     'alasan_batal' => $example['alasan'] ?? null,
                     'biaya_antar' => 4000,

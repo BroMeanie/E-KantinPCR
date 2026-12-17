@@ -12,6 +12,39 @@
         <a class="k-btn k-btn-outline" href="{{ route('kantin.pembeli') }}"><i class="fas fa-arrow-left"></i> Kembali ke dashboard</a>
     </div>
 
+    {{-- Pencarian dan filter (form terpisah dari form pesanan) --}}
+    <form method="GET" action="{{ route('kantin.menu') }}" class="k-card grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12" role="search" aria-label="Cari menu">
+        <div class="lg:col-span-5">
+            <label class="k-label" for="q">Cari menu</label>
+            <input class="k-input" id="q" type="search" name="q" value="{{ $cari }}" maxlength="60" placeholder="Contoh: nasi, es teh">
+        </div>
+        <div class="lg:col-span-3">
+            <label class="k-label" for="stan_id">Stan</label>
+            <select class="k-input" id="stan_id" name="stan_id">
+                <option value="">Semua stan</option>
+                @foreach ($stan as $s)
+                    <option value="{{ $s->id }}" @selected($stanFilter === $s->id)>{{ $s->nama_stan }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <label class="k-label" for="kategori">Kategori</label>
+            <select class="k-input" id="kategori" name="kategori">
+                <option value="">Semua</option>
+                @foreach ($kategoriList as $k)
+                    <option value="{{ $k }}" @selected($kategori === $k)>{{ $k }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-2">
+            <button class="k-btn k-btn-primary flex-1" type="submit"><i class="fas fa-magnifying-glass"></i> Cari</button>
+            @if ($cari !== '' || $stanFilter || $kategori !== '')
+                <a class="k-btn k-btn-outline" href="{{ route('kantin.menu') }}">Reset</a>
+            @endif
+        </div>
+        <p class="k-hint sm:col-span-2 lg:col-span-12">Jumlah yang sudah kamu isi di bawah akan terhapus saat mencari, jadi cari dulu lalu isi jumlahnya.</p>
+    </form>
+
     <form method="POST" action="{{ route('kantin.pesanan.store') }}" id="order-form">
         @csrf
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -48,8 +81,13 @@
                     </section>
                 @empty
                     <div class="k-card">
-                        @include('kantin.shared.empty', ['icon' => 'fa-utensils', 'title' => 'Menu belum tersedia', 'text' => 'Stan belum memiliki produk aktif dengan stok.'])
-                        <div class="text-center"><a href="{{ route('kantin.pembeli') }}" class="k-btn k-btn-primary">Kembali</a></div>
+                        @if ($cari !== '' || $stanFilter || $kategori !== '')
+                            @include('kantin.shared.empty', ['icon' => 'fa-magnifying-glass', 'title' => 'Tidak ada menu yang cocok', 'text' => 'Coba kata kunci lain atau hapus filter.'])
+                            <div class="text-center"><a href="{{ route('kantin.menu') }}" class="k-btn k-btn-primary">Reset pencarian</a></div>
+                        @else
+                            @include('kantin.shared.empty', ['icon' => 'fa-utensils', 'title' => 'Menu belum tersedia', 'text' => 'Stan belum memiliki produk aktif dengan stok.'])
+                            <div class="text-center"><a href="{{ route('kantin.pembeli') }}" class="k-btn k-btn-primary">Kembali</a></div>
+                        @endif
                     </div>
                 @endforelse
             </div>
@@ -80,7 +118,7 @@
                         <hr>
                         <div class="flex justify-between text-base"><span class="font-semibold text-gray-700">Estimasi total</span><strong id="order-total" class="text-primary">Rp 0</strong></div>
                     </div>
-                    <p class="text-xs text-gray-500">Pembayaran dilakukan langsung di kantin. Biaya antar Rp 4.000 untuk setiap stan yang dipesan.</p>
+                    <p class="text-xs text-gray-500">Bayar tunai atau QRIS. Bukti pembayaran bisa diunggah dari halaman detail pesanan. Biaya antar Rp 4.000 untuk setiap stan yang dipesan.</p>
                     <button type="submit" class="k-btn k-btn-primary w-full">Buat pesanan <i class="fas fa-arrow-right"></i></button>
                 </div>
             </aside>

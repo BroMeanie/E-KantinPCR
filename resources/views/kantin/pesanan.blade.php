@@ -21,7 +21,7 @@
             @forelse ($pesanan as $item)
                 <a href="{{ route('kantin.pesanan.show', $item['id']) }}" class="flex flex-wrap items-start justify-between gap-3 py-4 transition hover:bg-gray-50">
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2"><strong class="text-gray-900">{{ $item['nomor'] }}</strong><span class="k-pill pill-{{ $item['key'] }}">{{ $item['status'] }}</span></div>
+                        <div class="flex flex-wrap items-center gap-2"><strong class="text-gray-900">{{ $item['nomor'] }}</strong><span class="k-pill pill-{{ $item['key'] }}">{{ $item['status'] }}</span>@unless ($item['dibatalkan'])<span class="k-pill {{ $item['bayar_pill'] }}">{{ $item['bayar'] }}</span>@endunless</div>
                         <p class="mt-1 font-medium text-gray-800">{{ $item['stan'] }}</p>
                         <p class="text-sm text-gray-500">{{ $item['item'] }}</p>
                         <small class="text-gray-400">{{ $item['tanggal'] }} · {{ $item['tujuan'] }}</small>

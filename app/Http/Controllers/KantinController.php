@@ -87,15 +87,29 @@ class KantinController extends Controller
         $products = Product::with('stan')->where('is_aktif', true)->where('stok', '>', 0)
             ->whereHas('stan', fn ($q) => $q->where('is_aktif', true));
         $stanFilter = $request->integer('stan_id');
+        $kategori = trim((string) $request->query('kategori', ''));
+        $cari = trim((string) $request->query('q', ''));
 
         if ($stanFilter) {
             $products->where('stan_id', $stanFilter);
         }
 
+        if ($kategori !== '') {
+            $products->where('kategori', $kategori);
+        }
+
+        if ($cari !== '') {
+            $kata = '%'.addcslashes(mb_substr($cari, 0, 60), '%_\\').'%';
+            $products->where(fn ($q) => $q->where('nama_produk', 'like', $kata)->orWhere('deskripsi', 'like', $kata));
+        }
+
         return view('kantin.menu', [
             'produk' => $products->orderBy('stan_id')->orderBy('nama_produk')->get(),
             'stan' => Stan::where('is_aktif', true)->orderBy('nama_stan')->get(),
+            'kategoriList' => Product::where('is_aktif', true)->whereNotNull('kategori')->distinct()->orderBy('kategori')->pluck('kategori'),
             'stanFilter' => $stanFilter,
+            'kategori' => $kategori,
+            'cari' => $cari,
         ]);
     }
 
@@ -245,6 +259,7 @@ class KantinController extends Controller
             'order' => $order,
             'langkah' => ['Menunggu konfirmasi', 'Disiapkan', 'Siap diambil', 'Diantar', 'Selesai'],
             'bisaBatal' => $order->status === 'menunggu_konfirmasi',
+            'bisaUnggah' => $order->bisaUnggahBukti(),
         ]);
     }
 
@@ -297,6 +312,59 @@ class KantinController extends Controller
         $order->update(['status' => 'dibatalkan', 'dibatalkan_oleh' => $oleh, 'alasan_batal' => $alasan]);
     }
 
+    public function unggahBuktiBayar(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless((int) $order->pembeli_id === (int) auth()->id(), 404);
+        abort_unless($order->bisaUnggahBukti(), 409, 'Bukti pembayaran untuk pesanan ini tidak bisa diunggah lagi.');
+
+        $request->validate([
+            'bukti_pembayaran' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        if ($order->bukti_pembayaran) {
+            Storage::disk('local')->delete($order->bukti_pembayaran);
+        }
+
+        $path = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'local');
+        $order->update(['bukti_pembayaran' => $path, 'status_bayar' => 'menunggu_verifikasi', 'catatan_bayar' => null]);
+
+        return back()->with('success', 'Bukti pembayaran terkirim. Penjual akan memeriksanya.');
+    }
+
+    public function verifikasiBayar(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless((int) $order->stan_id === (int) auth()->user()->stanToko()->id, 404);
+        abort_if($order->status === 'dibatalkan', 409, 'Pesanan ini sudah dibatalkan.');
+
+        $data = $request->validate([
+            'aksi' => ['required', 'in:lunas,tolak'],
+            'alasan' => ['required_if:aksi,tolak', 'nullable', 'string', 'max:200'],
+        ], ['alasan.required_if' => 'Tulis alasan penolakan bukti untuk pembeli.']);
+
+        if ($data['aksi'] === 'lunas') {
+            abort_unless(in_array($order->status_bayar, ['belum_bayar', 'menunggu_verifikasi'], true), 409, 'Pembayaran pesanan ini sudah diproses.');
+            $order->update(['status_bayar' => 'lunas', 'catatan_bayar' => null]);
+
+            return back()->with('success', "Pesanan {$order->nomor} ditandai lunas.");
+        }
+
+        abort_unless($order->status_bayar === 'menunggu_verifikasi', 409, 'Tidak ada bukti yang perlu ditolak.');
+        $order->update(['status_bayar' => 'bukti_ditolak', 'catatan_bayar' => $data['alasan']]);
+
+        return back()->with('success', "Bukti pembayaran {$order->nomor} ditolak. Pembeli bisa mengunggah ulang.");
+    }
+
+    public function lihatBuktiBayar(Order $order)
+    {
+        $user = auth()->user();
+        $allowed = ($user->role === 'penjual' && (int) $order->stan_id === (int) $user->stanToko()->id)
+            || ($user->role === 'pembeli' && (int) $order->pembeli_id === (int) $user->id);
+
+        abort_unless($allowed && $order->bukti_pembayaran, 404);
+
+        return Storage::disk('local')->response($order->bukti_pembayaran);
+    }
+
     public function lihatBuktiPengantaran(Order $order)
     {
         $user = auth()->user();
@@ -319,6 +387,11 @@ class KantinController extends Controller
             'tujuan' => $order->tujuan,
             'telepon' => $order->pembeli_no_hp,
             'has_bukti' => filled($order->bukti_pengantaran),
+            'bayar' => $order->bayar_label,
+            'bayar_pill' => $order->bayar_pill,
+            'bayar_key' => $order->status_bayar,
+            'has_bukti_bayar' => filled($order->bukti_pembayaran),
+            'catatan_bayar' => $order->catatan_bayar,
             'item' => $order->items->map(fn ($item) => $item->nama_produk.' × '.$item->jumlah)->implode(' · '),
             'tanggal' => $order->created_at->isToday() ? 'Hari ini, '.$order->created_at->format('H.i') : $order->created_at->format('d M Y, H.i'),
             'waktu' => $order->created_at->format('H.i'),

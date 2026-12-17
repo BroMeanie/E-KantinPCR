@@ -21,16 +21,10 @@
     </div>
 
     {{-- Statistik --}}
-<<<<<<< HEAD
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         @include('kantin.shared.stat', ['icon' => 'fa-clock', 'tone' => 'amber', 'label' => 'Menunggu konfirmasi', 'value' => $ringkasan['menunggu']])
         @include('kantin.shared.stat', ['icon' => 'fa-fire-burner', 'tone' => 'blue', 'label' => 'Sedang disiapkan', 'value' => $ringkasan['disiapkan']])
         @include('kantin.shared.stat', ['icon' => 'fa-bag-shopping', 'tone' => 'blue', 'label' => 'Siap diambil', 'value' => $ringkasan['siap']])
-=======
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        @include('kantin.shared.stat', ['icon' => 'fa-clock', 'tone' => 'amber', 'label' => 'Menunggu konfirmasi', 'value' => $ringkasan['menunggu']])
-        @include('kantin.shared.stat', ['icon' => 'fa-fire-burner', 'tone' => 'blue', 'label' => 'Sedang disiapkan', 'value' => $ringkasan['disiapkan']])
->>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
         @include('kantin.shared.stat', ['icon' => 'fa-motorcycle', 'tone' => 'violet', 'label' => 'Dalam pengantaran', 'value' => $ringkasan['diantar']])
         @include('kantin.shared.stat', ['icon' => 'fa-check', 'tone' => 'green', 'label' => 'Pesanan selesai', 'value' => $ringkasan['selesai']])
     </div>
@@ -40,7 +34,7 @@
         <div class="k-card-heading p-6 pb-0"><div><span class="k-eyebrow">Kegiatan terbaru</span><h2 class="text-xl font-bold text-primary">Pesanan masuk</h2></div></div>
         <div class="overflow-x-auto">
             <table class="k-table">
-                <thead><tr><th>Pesanan</th><th>Pembeli</th><th>Rincian</th><th>Total</th><th>Status</th><th>Waktu</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Pesanan</th><th>Pembeli</th><th>Rincian</th><th>Total</th><th>Status</th><th>Pembayaran</th><th>Waktu</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($pesanan as $item)
                         <tr>
@@ -49,38 +43,58 @@
                             <td>{{ $item['item'] }}</td>
                             <td><strong>{{ $item['total'] }}</strong></td>
                             <td><span class="k-pill pill-{{ $item['key'] }}">{{ $item['status'] }}</span></td>
+                            <td><span class="k-pill {{ $item['bayar_pill'] }}">{{ $item['bayar'] }}</span>@if ($item['bayar_key'] === 'bukti_ditolak' && $item['catatan_bayar'])<small class="mt-1 block max-w-[10rem] text-gray-400">{{ $item['catatan_bayar'] }}</small>@endif</td>
                             <td class="text-gray-400">{{ $item['waktu'] }}</td>
                             <td>
-<<<<<<< HEAD
-                                @if ($item['key'] === 'menunggu' || $item['key'] === 'disiapkan')
-                                    <div class="flex flex-col items-start gap-2">
+                                <div class="flex flex-col items-start gap-2">
+                                    @if ($item['key'] === 'menunggu' || $item['key'] === 'disiapkan')
                                         @if ($item['key'] === 'menunggu')
                                             <form method="POST" action="{{ route('kantin.pesanan.confirm', $item['id']) }}">@csrf<button class="k-btn k-btn-primary k-btn-sm" type="submit">Terima</button></form>
                                         @else
                                             <form method="POST" action="{{ route('kantin.pesanan.ready', $item['id']) }}">@csrf<button class="k-btn k-btn-primary k-btn-sm" type="submit">Tandai siap</button></form>
                                         @endif
                                         <details>
-                                            <summary class="cursor-pointer text-sm text-red-600 hover:underline">Tolak</summary>
+                                            <summary class="cursor-pointer text-sm text-red-600 hover:underline">Tolak pesanan</summary>
                                             <form class="mt-2 space-y-2" method="POST" action="{{ route('kantin.pesanan.reject', $item['id']) }}">
                                                 @csrf
                                                 <input class="k-input" type="text" name="alasan" maxlength="200" placeholder="Alasan (mis. stok habis)" required>
                                                 <button class="k-btn k-btn-sm border border-red-300 text-red-600" type="submit">Kirim penolakan</button>
                                             </form>
                                         </details>
-                                    </div>
-                                @elseif ($item['dibatalkan'])
-                                    <small class="text-gray-500">{{ $item['dibatalkan_oleh'] === 'pembeli' ? 'Dibatalkan pembeli' : 'Kamu tolak' }}</small>
-=======
-                                @if ($item['key'] === 'menunggu')
-                                    <form method="POST" action="{{ route('kantin.pesanan.confirm', $item['id']) }}">@csrf<button class="k-btn k-btn-primary k-btn-sm" type="submit">Terima</button></form>
->>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
-                                @else
-                                    <span class="text-gray-400">—</span>
-                                @endif
+                                    @elseif ($item['dibatalkan'])
+                                        <small class="text-gray-500">{{ $item['dibatalkan_oleh'] === 'pembeli' ? 'Dibatalkan pembeli' : 'Kamu tolak' }}</small>
+                                    @endif
+
+                                    @if (! $item['dibatalkan'] && in_array($item['bayar_key'], ['belum_bayar', 'menunggu_verifikasi'], true))
+                                        <div class="w-full space-y-2 {{ ($item['key'] === 'menunggu' || $item['key'] === 'disiapkan') ? 'border-t pt-2' : '' }}">
+                                            @if ($item['has_bukti_bayar'])
+                                                <a class="block text-sm font-medium text-gold hover:underline" href="{{ route('kantin.pesanan.payproof', $item['id']) }}" target="_blank" rel="noopener">Lihat bukti bayar <i class="fas fa-up-right-from-square text-xs"></i></a>
+                                            @endif
+                                            <form method="POST" action="{{ route('kantin.pesanan.verifypay', $item['id']) }}">
+                                                @csrf
+                                                <input type="hidden" name="aksi" value="lunas">
+                                                <button class="k-btn k-btn-soft k-btn-sm" type="submit"><i class="fas fa-check"></i> {{ $item['has_bukti_bayar'] ? 'Terima pembayaran' : 'Tandai lunas (tunai)' }}</button>
+                                            </form>
+                                            @if ($item['bayar_key'] === 'menunggu_verifikasi')
+                                                <details>
+                                                    <summary class="cursor-pointer text-sm text-red-600 hover:underline">Tolak bukti</summary>
+                                                    <form class="mt-2 space-y-2" method="POST" action="{{ route('kantin.pesanan.verifypay', $item['id']) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="aksi" value="tolak">
+                                                        <input class="k-input" type="text" name="alasan" maxlength="200" placeholder="Alasan (mis. nominal tidak sesuai)" required>
+                                                        <button class="k-btn k-btn-sm border border-red-300 text-red-600" type="submit">Kirim penolakan</button>
+                                                    </form>
+                                                </details>
+                                            @endif
+                                        </div>
+                                    @elseif (! $item['dibatalkan'] && $item['key'] !== 'menunggu' && $item['key'] !== 'disiapkan')
+                                        <span class="text-gray-400">—</span>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="py-8 text-center text-gray-500">Belum ada pesanan masuk.</td></tr>
+                        <tr><td colspan="8" class="py-8 text-center text-gray-500">Belum ada pesanan masuk.</td></tr>
                     @endforelse
                 </tbody>
             </table>

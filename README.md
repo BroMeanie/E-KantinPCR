@@ -44,7 +44,7 @@ Seeder **selalu mengatur ulang** kata sandi akun demo. Jika login gagal di datab
 php artisan test
 ```
 
-Mencakup login, registrasi, akses per peran, fitur admin, dan pemisahan data antar stan.
+Mencakup login, registrasi, akses per peran, fitur admin, pemisahan data antar stan, alur pesanan, bukti pembayaran, pengaduan, dan pencarian menu (63 tes).
 
 ## Mengubah tampilan
 

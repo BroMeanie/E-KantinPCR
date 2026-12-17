@@ -31,6 +31,36 @@
                 </ol>
             @endif
 
+            {{-- Pembayaran --}}
+            <div class="mt-5 space-y-3 border-t pt-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-600">Pembayaran</h3>
+                    <span class="k-pill {{ $pesanan['bayar_pill'] }}">{{ $pesanan['bayar'] }}</span>
+                </div>
+
+                @if ($pesanan['bayar_key'] === 'bukti_ditolak' && $pesanan['catatan_bayar'])
+                    <p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Bukti ditolak penjual: {{ $pesanan['catatan_bayar'] }}</p>
+                @endif
+
+                @if ($pesanan['has_bukti_bayar'])
+                    <a class="inline-block text-sm font-medium text-gold hover:underline" href="{{ route('kantin.pesanan.payproof', $pesanan['id']) }}" target="_blank" rel="noopener">Lihat bukti yang kamu unggah <i class="fas fa-up-right-from-square text-xs"></i></a>
+                @endif
+
+                @if ($bisaUnggah)
+                    <form method="POST" action="{{ route('kantin.pesanan.pay', $order) }}" enctype="multipart/form-data" class="space-y-2">
+                        @csrf
+                        <label class="k-label" for="bukti_pembayaran">{{ $pesanan['has_bukti_bayar'] ? 'Unggah ulang bukti pembayaran' : 'Unggah bukti pembayaran' }}</label>
+                        <input class="k-input" id="bukti_pembayaran" type="file" name="bukti_pembayaran" accept="image/jpeg,image/png,image/webp" required>
+                        <p class="k-hint">Foto atau tangkapan layar transfer/QRIS (JPG, PNG, atau WEBP, maksimal 2 MB).</p>
+                        <button class="k-btn k-btn-primary k-btn-sm" type="submit"><i class="fas fa-upload"></i> Kirim bukti</button>
+                    </form>
+                @elseif ($pesanan['bayar_key'] === 'menunggu_verifikasi')
+                    <p class="text-xs text-gray-500">Bukti sudah terkirim dan sedang diperiksa penjual.</p>
+                @elseif ($pesanan['bayar_key'] === 'belum_bayar')
+                    <p class="text-xs text-gray-500">Pesanan ini sudah dibatalkan, jadi tidak perlu dibayar.</p>
+                @endif
+            </div>
+
             @if ($order->driver && in_array($order->status, ['diantar', 'selesai'], true))
                 <div class="mt-5 border-t pt-4 text-sm text-gray-600">
                     <i class="fas fa-motorcycle mr-1 text-gold"></i> Driver: <strong class="text-gray-900">{{ $order->driver->name }}</strong>
@@ -54,6 +84,8 @@
             </ul>
             <p class="mt-3 text-sm text-gray-500"><i class="fas fa-location-dot mr-1 text-gold"></i> {{ $pesanan['tujuan'] }}</p>
             @if ($order->catatan)<p class="mt-1 text-sm text-gray-500"><i class="far fa-note-sticky mr-1 text-gold"></i> {{ $order->catatan }}</p>@endif
+
+            <p class="mt-4 border-t pt-3 text-sm"><a class="font-medium text-gold hover:underline" href="{{ route('kantin.pengaduan.index', ['order' => $order->id]) }}"><i class="far fa-flag mr-1"></i> Laporkan masalah pada pesanan ini</a></p>
 
             @if ($bisaBatal)
                 <form class="mt-5 space-y-2 border-t pt-4" method="POST" action="{{ route('kantin.pesanan.cancel', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">

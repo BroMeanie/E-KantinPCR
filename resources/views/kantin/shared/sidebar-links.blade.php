@@ -24,12 +24,9 @@
         <a class="{{ $link(request()->routeIs('kantin.menu')) }}" href="{{ route('kantin.menu') }}">
             <i class="fas fa-utensils mr-3 w-5 text-center"></i> Pesan menu
         </a>
-<<<<<<< HEAD
         <a class="{{ $link(request()->routeIs('kantin.pesanan.index', 'kantin.pesanan.show')) }}" href="{{ route('kantin.pesanan.index') }}">
             <i class="fas fa-clipboard-list mr-3 w-5 text-center"></i> Pesanan saya
         </a>
-=======
->>>>>>> 50169de424fa1335ad6ca099a710c4330fde2f15
     @elseif ($role === 'penjual')
         <a class="{{ $link(request()->routeIs('kantin.penjual')) }}" href="{{ route('kantin.penjual') }}">
             <i class="fas fa-home mr-3 w-5 text-center"></i> Dashboard penjual
@@ -55,6 +52,13 @@
                 <span class="ml-auto rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-primary">{{ $menunggu }}</span>
             @endif
         </a>
+        @php($baru = \App\Models\Pengaduan::where('status', 'baru')->count())
+        <a class="{{ $link(request()->routeIs('admin.pengaduan.*')) }}" href="{{ route('admin.pengaduan.index') }}">
+            <i class="fas fa-flag mr-3 w-5 text-center"></i> Pengaduan
+            @if ($baru > 0)
+                <span class="ml-auto rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-primary">{{ $baru }}</span>
+            @endif
+        </a>
     @endif
 
     @if ($role === 'penjual')
@@ -64,6 +68,13 @@
         </a>
         <a class="{{ $link(request()->routeIs('stan.*')) }}" href="{{ route('stan.index') }}">
             <i class="fas fa-store mr-3 w-5 text-center"></i> Pengelolaan stan
+        </a>
+    @endif
+
+    @if ($role !== 'admin')
+        <span class="mt-4 block px-4 py-2 text-xs uppercase text-gray-500">Bantuan</span>
+        <a class="{{ $link(request()->routeIs('kantin.pengaduan.*')) }}" href="{{ route('kantin.pengaduan.index') }}">
+            <i class="far fa-flag mr-3 w-5 text-center"></i> Lapor masalah
         </a>
     @endif
 </nav>

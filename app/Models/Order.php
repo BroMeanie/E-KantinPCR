@@ -17,6 +17,13 @@ class Order extends Model
         'dibatalkan' => 'Dibatalkan',
     ];
 
+    public const BAYAR_LABELS = [
+        'belum_bayar' => 'Belum dibayar',
+        'menunggu_verifikasi' => 'Menunggu verifikasi',
+        'lunas' => 'Lunas',
+        'bukti_ditolak' => 'Bukti ditolak',
+    ];
+
     /** Status yang masih berjalan (belum selesai atau dibatalkan). */
     public const STATUS_AKTIF = ['menunggu_konfirmasi', 'disiapkan', 'siap_diambil', 'diantar'];
 
@@ -31,6 +38,9 @@ class Order extends Model
         'total',
         'biaya_antar',
         'status',
+        'status_bayar',
+        'bukti_pembayaran',
+        'catatan_bayar',
         'catatan',
         'alasan_batal',
         'dibatalkan_oleh',
@@ -81,5 +91,27 @@ class Order extends Model
             'dibatalkan' => 'batal',
             default => 'blue',
         };
+    }
+
+    public function getBayarLabelAttribute(): string
+    {
+        return self::BAYAR_LABELS[$this->status_bayar] ?? ucfirst($this->status_bayar);
+    }
+
+    /** Kelas pill untuk status pembayaran. */
+    public function getBayarPillAttribute(): string
+    {
+        return match ($this->status_bayar) {
+            'lunas' => 'pill-green',
+            'menunggu_verifikasi' => 'pill-amber',
+            'bukti_ditolak' => 'pill-red',
+            default => 'pill-gray',
+        };
+    }
+
+    /** Pembeli boleh mengunggah (atau mengunggah ulang) bukti selama pesanan belum dibatalkan. */
+    public function bisaUnggahBukti(): bool
+    {
+        return $this->status !== 'dibatalkan' && in_array($this->status_bayar, ['belum_bayar', 'bukti_ditolak'], true);
     }
 }

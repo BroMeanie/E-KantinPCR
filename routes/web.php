@@ -2,6 +2,8 @@
 <?php
 
 use App\Http\Controllers\KantinController;
+use App\Http\Controllers\PengaduanController;
+use App\Http\Controllers\Admin\PengaduanController as AdminPengaduanController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\StanController;
 use App\Http\Controllers\Auth\DashboardRedirectController;
@@ -42,6 +44,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/driver', [AdminDriverController::class, 'index'])->name('driver.index');
         Route::post('/driver/{driver}/setujui', [AdminDriverController::class, 'setujui'])->name('driver.setujui');
         Route::post('/driver/{driver}/tolak', [AdminDriverController::class, 'tolak'])->name('driver.tolak');
+        Route::get('/pengaduan', [AdminPengaduanController::class, 'index'])->name('pengaduan.index');
+        Route::post('/pengaduan/{pengaduan}', [AdminPengaduanController::class, 'update'])->name('pengaduan.update');
     });
 
     // Pengaturan awal dan akses toko penjual
@@ -79,6 +83,9 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/pesanan-saya/{order}/batal', [KantinController::class, 'batalkanPesanan'])
                 ->name('pesanan.cancel');
+
+            Route::post('/pesanan-saya/{order}/bayar', [KantinController::class, 'unggahBuktiBayar'])
+                ->name('pesanan.pay');
         });
 
         // Penjual
@@ -94,6 +101,9 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/pesanan/{order}/tolak', [KantinController::class, 'tolakPesanan'])
                 ->name('pesanan.reject');
+
+            Route::post('/pesanan/{order}/verifikasi-bayar', [KantinController::class, 'verifikasiBayar'])
+                ->name('pesanan.verifypay');
         });
 
         // Driver
@@ -110,6 +120,17 @@ Route::middleware('auth')->group(function () {
             Route::post('/pesanan/{order}/selesai', [KantinController::class, 'selesaikanPesanan'])
                 ->name('pesanan.complete');
         });
+
+        // Pengaduan ke admin (pembeli, penjual, driver)
+        Route::middleware(['role:pembeli,penjual,driver', 'seller.profile'])->group(function () {
+            Route::get('/pengaduan', [PengaduanController::class, 'index'])->name('pengaduan.index');
+            Route::post('/pengaduan', [PengaduanController::class, 'store'])->name('pengaduan.store');
+        });
+
+        // Bukti pembayaran (hanya pembeli pemilik dan penjual stan terkait)
+        Route::get('/pesanan/{order}/bukti-bayar', [KantinController::class, 'lihatBuktiBayar'])
+            ->middleware('role:pembeli,penjual')
+            ->name('pesanan.payproof');
 
         // Bukti pengantaran
         Route::get('/pesanan/{order}/bukti', [KantinController::class, 'lihatBuktiPengantaran'])
